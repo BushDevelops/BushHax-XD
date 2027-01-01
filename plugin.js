@@ -183,7 +183,7 @@
       const getPartKey = (name) => {
         if (!name) return null;
         if (MAT_MAP[name]) return MAT_MAP[name];
-        const normalized = String(name).toLowerCase().replace(/[._\\s-]/g, '');
+        const normalized = String(name).toLowerCase().replace(/[._\s-]/g, '');
         if (normalized.includes('head')) return 'head';
         if (normalized.includes('torso') || normalized.includes('body')) return 'torso';
         if (normalized.includes('leftarm')) return 'leftArm';
