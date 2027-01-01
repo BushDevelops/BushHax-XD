@@ -180,27 +180,43 @@
         return t;
       };
 
+      const getPartKey = (name) => {
+        if (!name) return null;
+        if (MAT_MAP[name]) return MAT_MAP[name];
+        const normalized = String(name).toLowerCase().replace(/[._\\s-]/g, '');
+        if (normalized.includes('head')) return 'head';
+        if (normalized.includes('torso') || normalized.includes('body')) return 'torso';
+        if (normalized.includes('leftarm')) return 'leftArm';
+        if (normalized.includes('rightarm')) return 'rightArm';
+        if (normalized.includes('leftleg')) return 'leftLeg';
+        if (normalized.includes('rightleg')) return 'rightLeg';
+        return null;
+      };
+
       activeScene.traverse((node) => {
         if (!node.isMesh) return;
-        const mat = node.material.clone();
-        node.material = mat;
-        const mName = mat.name || '';
-        const cKey = MAT_MAP[mName] || MAT_MAP[node.name];
-        const hex = cKey && colors[cKey] ? '#' + colors[cKey] : null;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        const resolved = materials.map((sourceMat) => {
+          const mat = sourceMat.clone();
+          const cKey = getPartKey(mat.name) || getPartKey(node.name);
+          const hex = cKey && colors[cKey] ? '#' + colors[cKey] : null;
 
-        if (faceTex && cKey === 'head') {
-          mat.map = faceTex;
-          mat.color.set(0xffffff);
-        } else if (clothingImgs.length && hex && cKey && cKey !== 'head') {
-          mat.map = getClothTex(hex);
-          mat.color.set(0xffffff);
-        } else if (hex) {
-          mat.color.set(hex);
-          mat.map = null;
-        }
-        mat.metalness = 0;
-        mat.roughness = 1;
-        mat.needsUpdate = true;
+          if (faceTex && cKey === 'head') {
+            mat.map = faceTex;
+            mat.color.set(0xffffff);
+          } else if (clothingImgs.length && hex && cKey !== 'head') {
+            mat.map = getClothTex(hex);
+            mat.color.set(0xffffff);
+          } else if (hex) {
+            mat.color.set(hex);
+            mat.map = null;
+          }
+          mat.metalness = 0;
+          mat.roughness = 1;
+          mat.needsUpdate = true;
+          return mat;
+        });
+        node.material = Array.isArray(node.material) ? resolved : resolved[0];
       });
 
       log.textContent = 'STATUS: ATTACHING ACCESSORIES...';
