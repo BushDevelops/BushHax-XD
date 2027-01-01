@@ -16,6 +16,13 @@
         #bh-box { width: min(330px, 90vw); box-shadow: 5px 5px 0 #00ff41; padding: 14px; }
         .bh-act { width: 100%; margin: 6px 0; padding: 10px; background: #111; border-width: 1px; font: 700 12px monospace; text-align: left; cursor: pointer; }
         .bh-act:active { background: #00ff41; color: #000; }
+        #bh-terminate { position:fixed; inset:0; z-index:100001; display:none; background:#020402; color:#62ff75; font:13px monospace; padding:18px; }
+        #bh-termout { height:calc(100% - 110px); overflow:auto; white-space:pre-wrap; text-shadow:0 0 7px #39ff58; }
+        #bh-termform { display:flex; gap:8px; margin-top:12px; }
+        #bh-termuser { flex:1; min-width:0; background:#050805; color:#aaffb2; border:1px solid #36ff54; padding:11px; font:14px monospace; }
+        #bh-termrun { background:#123316; color:#8dff9b; border:1px solid #36ff54; padding:10px; font:bold 12px monospace; }
+        #bh-am { display:none; position:fixed; inset:0; z-index:100002; background:#080000; color:#ff2b18; align-items:center; justify-content:center; flex-direction:column; text-align:center; font: bold 7vw monospace; letter-spacing:.12em; text-shadow:0 0 18px #f00; }
+        #bh-am small { font:12px monospace; color:#ff9b8f; letter-spacing:normal; margin-top:18px; padding:0 20px; }
       </style>
     </head>
     <body>
@@ -32,9 +39,16 @@
           </div>
           <button class="bh-act" id="bh-next2">&gt; NEXT GLOBAL PAGE &raquo;</button>
           <button class="bh-act" id="bh-dl">&gt; EXPORT FULL AVATAR (.GLB)</button>
+          <button class="bh-act" id="bh-terminate-open">&gt; TERMINATE ACCOUNT</button>
           <div id="bh-log" style="margin-top:10px;font-size:11px;color:#fff;word-break:break-word;">STATUS: READY</div>
         </div>
       </div>
+      <div id="bh-terminate">
+        <div style="border-bottom:1px solid #276b32;padding-bottom:10px;margin-bottom:14px;">B H // REMOTE ACCOUNT TERMINATION CONSOLE <span style="float:right;cursor:pointer" id="bh-termclose">[X]</span></div>
+        <div id="bh-termout">BUSHHAX SECURE TERMINAL v1.0\nWARNING: SIMULATED OPERATION ONLY\n\nEnter a Polytoria username to begin.</div>
+        <form id="bh-termform"><input id="bh-termuser" autocomplete="off" placeholder="username"><button id="bh-termrun" type="submit">EXECUTE</button></form>
+      </div>
+      <div id="bh-am">I AM AM<small id="bh-amline">LOCAL SIMULATION // NO ACCOUNT ACTION TAKEN</small></div>
     </body>
   `;
 
@@ -44,6 +58,75 @@
 
   document.getElementById('bh-open').onclick = () => (modal.style.display = 'flex');
   document.getElementById('bh-close').onclick = () => (modal.style.display = 'none');
+
+  // Fictional account-termination horror sequence. This only alters this tab's
+  // rendered page; it never contacts Polytoria account or moderation endpoints.
+  const term = document.getElementById('bh-terminate');
+  const termOut = document.getElementById('bh-termout');
+  const termUser = document.getElementById('bh-termuser');
+  const am = document.getElementById('bh-am');
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  document.getElementById('bh-terminate-open').onclick = () => {
+    modal.style.display = 'none';
+    term.style.display = 'block';
+    termUser.focus();
+  };
+  document.getElementById('bh-termclose').onclick = () => { term.style.display = 'none'; };
+  document.getElementById('bh-termform').onsubmit = async (event) => {
+    event.preventDefault();
+    const username = termUser.value.trim();
+    if (!username) return;
+    termOut.textContent = '';
+    document.getElementById('bh-termrun').disabled = true;
+    const lines = [
+      '> Initializing termination protocol...',
+      '> Resolving account: ' + username,
+      '> Establishing secure session...',
+      '> Requesting account deletion token...',
+      '> TOKEN ACCEPTED',
+      '> Deleting profile data........ [SIMULATED]',
+      '> Revoking sessions............ [SIMULATED]',
+      '> Removing avatar.............. [SIMULATED]',
+      '> Account termination complete.',
+      '',
+      '> Wait.',
+      '> Something is responding from the page renderer.',
+      '> PROCESS NAME: AM',
+      '> AM HAS ENTERED THE SESSION.'
+    ];
+    for (const line of lines) {
+      termOut.textContent += line + '\\n';
+      termOut.scrollTop = termOut.scrollHeight;
+      await wait(line.startsWith('> AM') ? 900 : 420);
+    }
+    term.style.display = 'none';
+    am.style.display = 'flex';
+    const amLine = document.getElementById('bh-amline');
+    const doc = f.contentDocument;
+    await wait(1300);
+    amLine.textContent = 'YOU THOUGHT YOU WERE DELETING AN ACCOUNT.';
+    await wait(1100);
+    amLine.textContent = 'NOW I AM DELETING YOUR WORLD.';
+    await wait(900);
+    try {
+      if (doc && doc.body) {
+        const nodes = Array.from(doc.body.children).filter((node) => node.id !== 'bh-css');
+        for (const node of nodes) {
+          node.style.transition = 'opacity .45s, filter .45s, transform .45s';
+          node.style.opacity = '0';
+          node.style.filter = 'blur(12px)';
+          node.style.transform = 'scale(.96)';
+          await wait(110);
+          node.remove();
+        }
+        doc.body.style.background = '#080000';
+        doc.body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">AM<small style="display:block;font:12px monospace;color:#ff9b8f">THE PAGE IS MINE.</small></div>';
+      }
+    } catch (e) {}
+    amLine.textContent = 'LOCAL PAGE ERASED. RELOAD TO RESTORE. NO ACCOUNT WAS DELETED.';
+    await wait(5000);
+    document.getElementById('bh-termrun').disabled = false;
+  };
 
   function goNext() {
     try {
