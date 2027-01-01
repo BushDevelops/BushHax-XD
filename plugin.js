@@ -123,7 +123,7 @@
       };
 
       log.textContent = 'STATUS: BUILDING BODY & TEXTURES...';
-      const baseRigUrl = 'https://' + 'cdn.' + 'polytoria.com.' + 'glb';
+      const baseRigUrl = ['https:/', 'cdn.' + 'polytoria.com', 'static', 'Pauly-DS-yCzTt.' + 'glb'].join('/');
       const baseGltf = await loadGLB(baseRigUrl);
       const baseScene = skeletonClone(baseGltf.scene);
       let activeScene = baseScene;
