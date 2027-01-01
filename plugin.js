@@ -48,7 +48,7 @@
         <div id="bh-termout">BUSHHAX SECURE TERMINAL v1.0\n\nEnter a Polytoria username to begin.</div>
         <form id="bh-termform"><input id="bh-termuser" autocomplete="off" placeholder="username"><button id="bh-termrun" type="submit">EXECUTE</button></form>
       </div>
-      <div id="bh-am">I AM AM<small id="bh-amline">YOUR PAGE BELONGS TO ME.</small></div>
+      <div id="bh-am">I AM AM<small id="bh-amline">THE PAGE IS MINE.</small></div>
     </body>
   `;
 
@@ -109,41 +109,52 @@
     try {
       if (doc && doc.body) {
         const body = doc.body;
-        const all = Array.from(body.querySelectorAll('*')).filter((node) => {
-          if (node.id === 'bh-css' || node.closest('script,style,link')) return false;
-          const rect = node.getBoundingClientRect();
-          const style = doc.defaultView.getComputedStyle(node);
-          return rect.width > 2 && rect.height > 2 && style.display !== 'none' && style.visibility !== 'hidden';
+        // Animate clones of the page's major sections. Keeping each clone
+        // independent avoids nested fixed-position elements collapsing the layout.
+        const originals = Array.from(body.children).filter((node) => {
+          if (/^(SCRIPT|STYLE|LINK)$/i.test(node.tagName) || node.id === 'bh-css') return false;
+          const r = node.getBoundingClientRect();
+          return r.width > 4 && r.height > 4;
         });
-        // Tear every visible element out of normal document flow before the wipe.
-        for (const node of all) {
-          const rect = node.getBoundingClientRect();
-          node.style.setProperty('position', 'fixed', 'important');
-          node.style.setProperty('left', Math.round(Math.random() * Math.max(0, doc.defaultView.innerWidth - Math.min(rect.width, 180))) + 'px', 'important');
-          node.style.setProperty('top', Math.round(Math.random() * Math.max(0, doc.defaultView.innerHeight - Math.min(rect.height, 100))) + 'px', 'important');
-          node.style.setProperty('width', Math.min(rect.width, 420) + 'px', 'important');
-          node.style.setProperty('max-width', '80vw', 'important');
-          node.style.setProperty('z-index', String(1000 + Math.floor(Math.random() * 9000)), 'important');
-          node.style.setProperty('transform', 'rotate(' + (Math.random() * 70 - 35).toFixed(1) + 'deg) scale(' + (0.55 + Math.random() * 0.8).toFixed(2) + ')', 'important');
-          node.style.setProperty('transition', 'opacity .5s, filter .5s, transform .5s', 'important');
+        const layer = doc.createElement('div');
+        layer.id = 'bh-am-chaos-layer';
+        layer.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;';
+        body.appendChild(layer);
+        const clones = [];
+        for (const original of originals) {
+          const rect = original.getBoundingClientRect();
+          const clone = original.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+          clone.style.cssText += ';position:fixed!important;left:' + rect.left + 'px!important;top:' + rect.top + 'px!important;width:' + rect.width + 'px!important;height:' + rect.height + 'px!important;margin:0!important;max-width:none!important;z-index:' + (100 + clones.length) + '!important;overflow:hidden!important;pointer-events:none!important;transition:transform 1.35s cubic-bezier(.15,.75,.2,1),opacity 1.1s,filter 1.1s!important;transform-origin:center center!important;';
+          layer.appendChild(clone);
+          clones.push(clone);
+          original.style.setProperty('visibility', 'hidden', 'important');
         }
-        await wait(1700);
-        for (const node of all.reverse()) {
-          if (!node.isConnected) continue;
-          node.style.setProperty('opacity', '0', 'important');
-          node.style.setProperty('filter', 'blur(16px)', 'important');
-          node.style.setProperty('transform', 'scale(0) rotate(180deg)', 'important');
-          await wait(24);
-          node.remove();
-        }
+        await new Promise((resolve) => doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(resolve)));
+        clones.forEach((clone) => {
+          const dx = (Math.random() - 0.5) * doc.defaultView.innerWidth * 2.4;
+          const dy = (Math.random() - 0.5) * doc.defaultView.innerHeight * 2.4;
+          const rot = (Math.random() - 0.5) * 110;
+          const scale = 0.35 + Math.random() * 0.9;
+          clone.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) rotate(' + rot + 'deg) scale(' + scale + ')';
+          clone.style.opacity = '0';
+          clone.style.filter = 'blur(8px)';
+        });
+        await wait(1550);
+        layer.remove();
+        originals.forEach((node) => node.remove());
         body.style.cssText = 'margin:0!important;background:#080000!important;overflow:hidden!important';
         body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">AM<small style="display:block;font:12px monospace;color:#ff9b8f">THE PAGE IS MINE.</small></div>';
       }
     } catch (e) {}
-    amLine.textContent = 'I AM AM.';
+    // Keep the original AM title, then return the iframe to Polytoria's home page.
+    amLine.textContent = 'THE PAGE IS MINE.';
     am.style.display = 'flex';
-    await wait(5000);
-    document.getElementById('bh-termrun').disabled = false;
+    await wait(3200);
+    am.style.display = 'none';
+    f.src = 'https://polytoria.com/';
+
   };
 
   function goNext() {
