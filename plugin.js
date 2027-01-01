@@ -45,10 +45,10 @@
       </div>
       <div id="bh-terminate">
         <div style="border-bottom:1px solid #276b32;padding-bottom:10px;margin-bottom:14px;">B H // REMOTE ACCOUNT TERMINATION CONSOLE <span style="float:right;cursor:pointer" id="bh-termclose">[X]</span></div>
-        <div id="bh-termout">BUSHHAX SECURE TERMINAL v1.0\nWARNING: SIMULATED OPERATION ONLY\n\nEnter a Polytoria username to begin.</div>
+        <div id="bh-termout">BUSHHAX SECURE TERMINAL v1.0\n\nEnter a Polytoria username to begin.</div>
         <form id="bh-termform"><input id="bh-termuser" autocomplete="off" placeholder="username"><button id="bh-termrun" type="submit">EXECUTE</button></form>
       </div>
-      <div id="bh-am">I AM AM<small id="bh-amline">LOCAL SIMULATION // NO ACCOUNT ACTION TAKEN</small></div>
+      <div id="bh-am">I AM AM<small id="bh-amline">YOUR PAGE BELONGS TO ME.</small></div>
     </body>
   `;
 
@@ -84,13 +84,13 @@
       '> Establishing secure session...',
       '> Requesting account deletion token...',
       '> TOKEN ACCEPTED',
-      '> Deleting profile data........ [SIMULATED]',
-      '> Revoking sessions............ [SIMULATED]',
-      '> Removing avatar.............. [SIMULATED]',
+      '> Deleting profile data........ [OK]',
+      '> Revoking sessions............ [OK]',
+      '> Removing avatar.............. [OK]',
       '> Account termination complete.',
       '',
       '> Wait.',
-      '> Something is responding from the page renderer.',
+      '> Something is responding from the page.',
       '> PROCESS NAME: AM',
       '> AM HAS ENTERED THE SESSION.'
     ];
@@ -100,30 +100,48 @@
       await wait(line.startsWith('> AM') ? 900 : 420);
     }
     term.style.display = 'none';
-    am.style.display = 'flex';
     const amLine = document.getElementById('bh-amline');
     const doc = f.contentDocument;
-    await wait(1300);
     amLine.textContent = 'YOU THOUGHT YOU WERE DELETING AN ACCOUNT.';
-    await wait(1100);
+    await wait(850);
     amLine.textContent = 'NOW I AM DELETING YOUR WORLD.';
-    await wait(900);
+    await wait(650);
     try {
       if (doc && doc.body) {
-        const nodes = Array.from(doc.body.children).filter((node) => node.id !== 'bh-css');
-        for (const node of nodes) {
-          node.style.transition = 'opacity .45s, filter .45s, transform .45s';
-          node.style.opacity = '0';
-          node.style.filter = 'blur(12px)';
-          node.style.transform = 'scale(.96)';
-          await wait(110);
+        const body = doc.body;
+        const all = Array.from(body.querySelectorAll('*')).filter((node) => {
+          if (node.id === 'bh-css' || node.closest('script,style,link')) return false;
+          const rect = node.getBoundingClientRect();
+          const style = doc.defaultView.getComputedStyle(node);
+          return rect.width > 2 && rect.height > 2 && style.display !== 'none' && style.visibility !== 'hidden';
+        });
+        // Tear every visible element out of normal document flow before the wipe.
+        for (const node of all) {
+          const rect = node.getBoundingClientRect();
+          node.style.setProperty('position', 'fixed', 'important');
+          node.style.setProperty('left', Math.round(Math.random() * Math.max(0, doc.defaultView.innerWidth - Math.min(rect.width, 180))) + 'px', 'important');
+          node.style.setProperty('top', Math.round(Math.random() * Math.max(0, doc.defaultView.innerHeight - Math.min(rect.height, 100))) + 'px', 'important');
+          node.style.setProperty('width', Math.min(rect.width, 420) + 'px', 'important');
+          node.style.setProperty('max-width', '80vw', 'important');
+          node.style.setProperty('z-index', String(1000 + Math.floor(Math.random() * 9000)), 'important');
+          node.style.setProperty('transform', 'rotate(' + (Math.random() * 70 - 35).toFixed(1) + 'deg) scale(' + (0.55 + Math.random() * 0.8).toFixed(2) + ')', 'important');
+          node.style.setProperty('transition', 'opacity .5s, filter .5s, transform .5s', 'important');
+        }
+        await wait(1700);
+        for (const node of all.reverse()) {
+          if (!node.isConnected) continue;
+          node.style.setProperty('opacity', '0', 'important');
+          node.style.setProperty('filter', 'blur(16px)', 'important');
+          node.style.setProperty('transform', 'scale(0) rotate(180deg)', 'important');
+          await wait(24);
           node.remove();
         }
-        doc.body.style.background = '#080000';
-        doc.body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">AM<small style="display:block;font:12px monospace;color:#ff9b8f">THE PAGE IS MINE.</small></div>';
+        body.style.cssText = 'margin:0!important;background:#080000!important;overflow:hidden!important';
+        body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">AM<small style="display:block;font:12px monospace;color:#ff9b8f">THE PAGE IS MINE.</small></div>';
       }
     } catch (e) {}
-    amLine.textContent = 'LOCAL PAGE ERASED. RELOAD TO RESTORE. NO ACCOUNT WAS DELETED.';
+    amLine.textContent = 'I AM AM.';
+    am.style.display = 'flex';
     await wait(5000);
     document.getElementById('bh-termrun').disabled = false;
   };
