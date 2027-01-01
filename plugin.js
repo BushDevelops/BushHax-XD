@@ -135,10 +135,23 @@
       const bodyAsset = assets.find((a) => a.type === 'body');
       if (bodyAsset && bodyAsset.path) {
         const customBody = await loadGLB(bodyAsset.path);
-        group.add(customBody.scene);
-        activeScene = customBody.scene;
-        baseScene.visible = false;
-        if (customBody.animations && customBody.animations.length) animations = customBody.animations;
+        // Some custom body GLBs omit a limb. Do not replace the complete
+        // Polytoria rig unless the custom model contains a recognizable
+        // right-arm mesh; otherwise retain the complete base rig.
+        let hasRightArm = false;
+        customBody.scene.traverse((node) => {
+          if (!node.isMesh) return;
+          const names = [node.name, ...(Array.isArray(node.material) ? node.material : [node.material]).map((m) => m && m.name)];
+          if (names.some((name) => /right[ ._-]*arm/i.test(String(name || '')))) hasRightArm = true;
+        });
+        if (hasRightArm) {
+          group.add(customBody.scene);
+          activeScene = customBody.scene;
+          baseScene.visible = false;
+          if (customBody.animations && customBody.animations.length) animations = customBody.animations;
+        } else {
+          log.textContent = 'STATUS: CUSTOM BODY INCOMPLETE — USING FULL BASE RIG';
+        }
       }
 
       const faceAsset = assets.find((a) => a.type === 'face');
