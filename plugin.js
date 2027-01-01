@@ -101,51 +101,69 @@
     }
     term.style.display = 'none';
     const amLine = document.getElementById('bh-amline');
-    const doc = f.contentDocument;
-    amLine.textContent = 'YOU THOUGHT YOU WERE DELETING AN ACCOUNT.';
-    await wait(850);
-    amLine.textContent = 'NOW I AM DELETING YOUR WORLD.';
-    await wait(650);
+    const destroyPage = async (pageDoc) => {
+      if (!pageDoc || !pageDoc.body) return;
+      const body = pageDoc.body;
+      const win = pageDoc.defaultView;
+      const selectors = 'header, nav, main, section, article, aside, footer, [role="main"], .container';
+      let pieces = Array.from(body.querySelectorAll(selectors)).filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 8 && rect.height > 8 && !el.closest('#bh-am-chaos-layer');
+      });
+      // Keep only outermost meaningful sections so pieces do not overlap.
+      pieces = pieces.filter((el) => !pieces.some((other) => other !== el && other.contains(el)));
+      if (!pieces.length) pieces = Array.from(body.children).filter((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 8 && rect.height > 8 && !/^(SCRIPT|STYLE|LINK)$/i.test(el.tagName);
+      });
+      const layer = pageDoc.createElement('div');
+      layer.id = 'bh-am-chaos-layer';
+      layer.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;';
+      body.appendChild(layer);
+      for (let i = 0; i < pieces.length; i++) {
+        const original = pieces[i];
+        if (!original.isConnected) continue;
+        const rect = original.getBoundingClientRect();
+        const clone = original.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+        clone.style.cssText += ';position:fixed!important;left:' + rect.left + 'px!important;top:' + rect.top + 'px!important;width:' + rect.width + 'px!important;height:' + rect.height + 'px!important;margin:0!important;max-width:none!important;z-index:' + (100 + i) + '!important;overflow:hidden!important;pointer-events:none!important;transition:transform 1.9s cubic-bezier(.2,.7,.15,1),opacity 1.7s,filter 1.7s!important;transform-origin:center center!important;';
+        layer.appendChild(clone);
+        original.style.setProperty('visibility', 'hidden', 'important');
+        await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+        const dx = (Math.random() - 0.5) * win.innerWidth * 2.2;
+        const dy = (Math.random() - 0.5) * win.innerHeight * 2.2;
+        const rot = (Math.random() - 0.5) * 100;
+        const scale = 0.45 + Math.random() * 0.75;
+        clone.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) rotate(' + rot + 'deg) scale(' + scale + ')';
+        clone.style.opacity = '0';
+        clone.style.filter = 'blur(5px)';
+        await wait(1950);
+        original.remove();
+        clone.remove();
+        await wait(260);
+      }
+      layer.remove();
+      body.style.setProperty('background', '#080000', 'important');
+    };
+
     try {
-      if (doc && doc.body) {
-        const body = doc.body;
-        // Animate clones of the page's major sections. Keeping each clone
-        // independent avoids nested fixed-position elements collapsing the layout.
-        const originals = Array.from(body.children).filter((node) => {
-          if (/^(SCRIPT|STYLE|LINK)$/i.test(node.tagName) || node.id === 'bh-css') return false;
-          const r = node.getBoundingClientRect();
-          return r.width > 4 && r.height > 4;
-        });
-        const layer = doc.createElement('div');
-        layer.id = 'bh-am-chaos-layer';
-        layer.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;';
-        body.appendChild(layer);
-        const clones = [];
-        for (const original of originals) {
-          const rect = original.getBoundingClientRect();
-          const clone = original.cloneNode(true);
-          clone.removeAttribute('id');
-          clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-          clone.style.cssText += ';position:fixed!important;left:' + rect.left + 'px!important;top:' + rect.top + 'px!important;width:' + rect.width + 'px!important;height:' + rect.height + 'px!important;margin:0!important;max-width:none!important;z-index:' + (100 + clones.length) + '!important;overflow:hidden!important;pointer-events:none!important;transition:transform 1.35s cubic-bezier(.15,.75,.2,1),opacity 1.1s,filter 1.1s!important;transform-origin:center center!important;';
-          layer.appendChild(clone);
-          clones.push(clone);
-          original.style.setProperty('visibility', 'hidden', 'important');
-        }
-        await new Promise((resolve) => doc.defaultView.requestAnimationFrame(() => doc.defaultView.requestAnimationFrame(resolve)));
-        clones.forEach((clone) => {
-          const dx = (Math.random() - 0.5) * doc.defaultView.innerWidth * 2.4;
-          const dy = (Math.random() - 0.5) * doc.defaultView.innerHeight * 2.4;
-          const rot = (Math.random() - 0.5) * 110;
-          const scale = 0.35 + Math.random() * 0.9;
-          clone.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) rotate(' + rot + 'deg) scale(' + scale + ')';
-          clone.style.opacity = '0';
-          clone.style.filter = 'blur(8px)';
-        });
-        await wait(1550);
-        layer.remove();
-        originals.forEach((node) => node.remove());
-        body.style.cssText = 'margin:0!important;background:#080000!important;overflow:hidden!important';
-        body.innerHTML = '<div style="height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">AM<small style="display:block;font:12px monospace;color:#ff9b8f">THE PAGE IS MINE.</small></div>';
+      // First destroy the page the user was on, then load and destroy the actual home page.
+      await destroyPage(f.contentDocument);
+      amLine.textContent = 'YOU CANNOT HIDE FROM ME.';
+      await wait(900);
+      await new Promise((resolve) => {
+        const done = () => resolve();
+        f.addEventListener('load', done, { once: true });
+        f.src = 'https://polytoria.com/';
+        setTimeout(done, 9000);
+      });
+      amLine.textContent = 'NOW, THE HOME PAGE.';
+      await wait(700);
+      await destroyPage(f.contentDocument);
+      const homeDoc = f.contentDocument;
+      if (homeDoc && homeDoc.body) {
+        homeDoc.body.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;background:#080000;color:#ff2515;font:bold 8vw monospace;text-align:center;text-shadow:0 0 22px red">I AM AM</div>';
       }
     } catch (e) {}
     // Keep the original AM title, then return the iframe to Polytoria's home page.
