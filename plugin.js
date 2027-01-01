@@ -142,7 +142,7 @@
       }
 
       const faceAsset = assets.find((a) => a.type === 'face');
-      const clothingUrls = assets.filter((a) => a.type === 'clothing' && a.path.endsWith('.png')).map((a) => a.path);
+      const clothingUrls = assets.filter((a) => a.type === 'clothing' && a.path.endsWith('.png')).map((a) => a.path).reverse();
 
       let faceTex = null;
       if (faceAsset && faceAsset.path) {
@@ -188,10 +188,10 @@
         const cKey = MAT_MAP[mName] || MAT_MAP[node.name];
         const hex = cKey && colors[cKey] ? '#' + colors[cKey] : null;
 
-        if (faceTex && /head/i.test(mName)) {
+        if (faceTex && cKey === 'head') {
           mat.map = faceTex;
           mat.color.set(0xffffff);
-        } else if (clothingImgs.length && hex && /torso|arm|leg/i.test(mName)) {
+        } else if (clothingImgs.length && hex && cKey && cKey !== 'head') {
           mat.map = getClothTex(hex);
           mat.color.set(0xffffff);
         } else if (hex) {
